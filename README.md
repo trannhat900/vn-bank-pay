@@ -95,6 +95,12 @@ Full Next.js route: [`examples/nextjs-sepay-route.ts`](examples/nextjs-sepay-rou
 
 Thư viện nhỏ, không phụ thuộc gói nào, giúp web của bạn nhận tiền chuyển khoản tự động: tạo mã VietQR có sẵn số tiền và nội dung, xác thực webhook SePay, rồi ghép giao dịch vào đúng đơn hàng, kể cả khi ngân hàng chèn thêm chữ vào nội dung chuyển khoản.
 
+## Need it done for you? / Cần người gắn giúp?
+
+Tác giả nhận gắn thanh toán chuyển khoản tự động (VietQR + SePay) cho web Node.js và Next.js: **1.000.000đ** cho web đã có sẵn đơn hàng, sửa lỗi miễn phí 30 ngày. Tiền vào thẳng tài khoản của bạn. Nhắn [Trang VN Bank Pay](https://www.facebook.com/profile.php?id=61598047573327) kèm link web; bạn được trả lời có làm được không trước khi trả tiền.
+
+The library stays free and MIT-licensed. Paid setup is optional.
+
 ## Development
 
 ```bash
