@@ -1,6 +1,6 @@
 {
   "name": "vn-bank-pay",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "VietQR payment codes and SePay webhook verification for Vietnamese bank-transfer checkout. Zero dependencies.",
   "type": "module",
   "license": "MIT",
