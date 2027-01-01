@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import {
   crc16ccitt, toBankSafeText, buildVietQR, parseVietQR,
   verifySepayApiKey, verifySepayHmac, parseSepayWebhook,
-  generateOrderCode, extractOrderCodes, matchTransfer,
+  generateOrderCode, extractOrderCodes, matchTransfer, matchTransferAsync,
 } from "../dist/index.js";
 
 test("CRC-16/CCITT-FALSE khớp giá trị kiểm tra chuẩn", () => {
@@ -98,4 +98,48 @@ test("mã đơn và ghép giao dịch", () => {
   assert.equal(matchTransfer({ content: `TT ${code}`, transferAmount: 50000, transferType: "in" }, find).status, "underpaid");
   assert.equal(matchTransfer({ content: `TT ${code}`, transferAmount: 99000, transferType: "out" }, find).status, "no_match");
   assert.equal(matchTransfer({ content: "khong co ma", transferAmount: 99000, transferType: "in" }, find).status, "no_match");
+});
+
+const ORDER = { code: "DH7K3M9Q", amount: 99000 };
+const findOrder = (c) => (c === ORDER.code ? ORDER : undefined);
+const transfer = (content, transferAmount = 99000) => ({ content, transferAmount, transferType: "in" });
+
+test("không bỏ sót mã đứng sau chữ trùng tiền tố", () => {
+  for (const memo of ["MA DH: DH7K3M9Q", "Thanh toan DH DH7K3M9Q", "ACDH DH7K3M9Q", "SDH2 DH7K3M9Q"]) {
+    assert.equal(matchTransfer(transfer(memo), findOrder).status, "paid", memo);
+  }
+});
+
+test("hai mã đơn thật trong một giao dịch là ambiguous", () => {
+  const r = matchTransfer(transfer("DH7K3M9Q DHABCDEF"), (c) => ({ code: c, amount: 1 }));
+  assert.equal(r.status, "ambiguous");
+  const known = new Set(["DH7K3M9Q", "DHABCDEF"]);
+  assert.deepEqual(
+    matchTransfer(transfer("DH7K3M9Q DHABCDEF"), (c) => (known.has(c) ? { code: c, amount: 1 } : null)),
+    { status: "ambiguous", codes: ["DH7K3M9Q", "DHABCDEF"] },
+  );
+});
+
+test("matchTransferAsync dùng được với database bất đồng bộ", async () => {
+  const r = await matchTransferAsync(transfer("MA DH: DH7K3M9Q"), async (c) => findOrder(c) ?? null);
+  assert.deepEqual(r, { status: "paid", order: ORDER, overpaid: 0 });
+  assert.equal((await matchTransferAsync(transfer("khong co"), async () => null)).status, "no_match");
+  await assert.rejects(matchTransferAsync(transfer(ORDER.code), async () => { throw new Error("db down"); }), /db down/);
+});
+
+test("matchTransfer báo lỗi rõ khi findOrder trả Promise", () => {
+  assert.throws(() => matchTransfer(transfer(ORDER.code), async () => ORDER), /matchTransferAsync/);
+});
+
+test("cộng dồn tiền chuyển bù qua paidAmount", () => {
+  const withPaid = (paidAmount) => () => ({ ...ORDER, paidAmount });
+  assert.equal(matchTransfer(transfer(ORDER.code, 49000), withPaid(50000)).status, "paid");
+  const short = matchTransfer(transfer(ORDER.code, 40000), withPaid(50000));
+  assert.equal(short.status, "underpaid");
+  assert.equal(short.missing, 9000);
+});
+
+test("findOrder trả null, hoặc đơn có số tiền hỏng", () => {
+  assert.equal(matchTransfer(transfer(ORDER.code), () => null).status, "no_match");
+  assert.throws(() => matchTransfer(transfer(ORDER.code), () => ({ code: ORDER.code })), /không phải số/);
 });

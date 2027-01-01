@@ -9,6 +9,6 @@ export {
   SEPAY_SUCCESS_BODY,
 } from "./sepay.ts";
 export type { SepayTransaction, HmacCheck } from "./sepay.ts";
-export { generateOrderCode, extractOrderCodes, matchTransfer } from "./orders.ts";
+export { generateOrderCode, extractOrderCodes, matchTransfer, matchTransferAsync } from "./orders.ts";
 export type { PendingOrder, IncomingTransfer, MatchResult } from "./orders.ts";
 export { COMMON_BANK_BINS } from "./banks.ts";

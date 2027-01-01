@@ -46,7 +46,7 @@ const payload = buildVietQR({
 ## Receive a SePay webhook
 
 ```ts
-import { verifySepayHmac, parseSepayWebhook, matchTransfer, SEPAY_SUCCESS_BODY } from "vn-bank-pay";
+import { verifySepayHmac, parseSepayWebhook, matchTransferAsync, SEPAY_SUCCESS_BODY } from "vn-bank-pay";
 
 const rawBody = await req.text();           // keep the raw body for the signature check
 const ok = verifySepayHmac({
@@ -57,13 +57,23 @@ const ok = verifySepayHmac({
 });
 if (!ok) return new Response("unauthorized", { status: 401 });
 
-const tx = parseSepayWebhook(rawBody);      // dedupe by tx.id: SePay retries on failure
-const result = matchTransfer(tx, (code) => findPendingOrder(code));
-// result.status: "paid" | "underpaid" | "no_match" | "ambiguous"
+const tx = parseSepayWebhook(rawBody);
+await db.transaction(async (t) => {          // all or nothing: if this fails, SePay's retry starts clean
+  if (!(await t.insertTransactionOnce(tx))) return; // UNIQUE(tx.id): false means already handled
+  const result = await matchTransferAsync(tx, (code) => t.findPendingOrder(code));
+  // result.status: "paid" | "underpaid" | "no_match" | "ambiguous"
+  if (result.status === "paid") await t.markPaid(result.order.code);
+  if (result.status === "underpaid") await t.addPayment(result.order.code, tx.transferAmount);
+});
 return Response.json(SEPAY_SUCCESS_BODY);   // SePay expects {"success": true} within 30 s
 ```
 
 Full Next.js route: [`examples/nextjs-sepay-route.ts`](examples/nextjs-sepay-route.ts).
+
+`db` stands for your own database code. Two things are your code's job, not the library's:
+
+- **Duplicates.** SePay resends a webhook when your endpoint fails, and the library keeps no state. Store `tx.id` with a UNIQUE constraint, in the same database transaction that marks the order paid.
+- **Top-ups.** To accept a second transfer after a short one, store what you have received and return it as `paidAmount` from your lookup. Without it, each transfer is compared with the full amount.
 
 ## API
 
@@ -75,8 +85,9 @@ Full Next.js route: [`examples/nextjs-sepay-route.ts`](examples/nextjs-sepay-rou
 | `verifySepayApiKey(header, key)` | Check `Authorization: Apikey <key>` in constant time. |
 | `parseSepayWebhook(body)` | Validate and type a SePay webhook payload. |
 | `generateOrderCode(prefix?, length?)` | Short code of capital letters and digits, no look-alike characters. |
-| `extractOrderCodes(content, prefix?, length?)` | Find order codes in a bank memo after normalising it. |
-| `matchTransfer(tx, findOrder)` | Match a transfer to one pending order and report paid / underpaid / no match / ambiguous. |
+| `extractOrderCodes(content, prefix?, length?)` | Find candidate order codes in a bank memo after normalising it. Candidates can overlap; look each one up. |
+| `matchTransfer(tx, findOrder)` | Match a transfer to one pending order and report paid / underpaid / no match / ambiguous. Synchronous lookup only. |
+| `matchTransferAsync(tx, findOrder)` | The same, for lookups that return a Promise. |
 | `toBankSafeText(text)` | Remove Vietnamese diacritics and characters banks reject. |
 | `COMMON_BANK_BINS` | A few common bank BINs. Check them against the official NAPAS list before relying on them. |
 
