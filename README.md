@@ -76,7 +76,7 @@ Thư viện nhỏ, không phụ thuộc gói nào, giúp web của bạn nhận 
 
 ```bash
 npm install
-npm test          # Node 22.18+ runs the TypeScript tests directly
+npm test          # builds, then runs the tests on the built files (Node 18+)
 npm run build
 ```
 

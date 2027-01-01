@@ -5,7 +5,7 @@ import {
   crc16ccitt, toBankSafeText, buildVietQR, parseVietQR,
   verifySepayApiKey, verifySepayHmac, parseSepayWebhook,
   generateOrderCode, extractOrderCodes, matchTransfer,
-} from "../src/index.ts";
+} from "../dist/index.js";
 
 test("CRC-16/CCITT-FALSE khớp giá trị kiểm tra chuẩn", () => {
   assert.equal(crc16ccitt("123456789"), "29B1");
@@ -92,7 +92,7 @@ test("mã đơn và ghép giao dịch", () => {
   assert.deepEqual(extractOrderCodes(`CT ${code.slice(0, 4)} ${code.slice(4)} FT123`), [code]);
 
   const orders = new Map([[code, { code, amount: 99000 }]]);
-  const find = (c: string) => orders.get(c);
+  const find = (c) => orders.get(c);
   assert.deepEqual(matchTransfer({ content: `TT ${code}`, transferAmount: 99000, transferType: "in" }, find),
     { status: "paid", order: { code, amount: 99000 }, overpaid: 0 });
   assert.equal(matchTransfer({ content: `TT ${code}`, transferAmount: 50000, transferType: "in" }, find).status, "underpaid");
