@@ -1,0 +1,51 @@
+{
+  "name": "vn-bank-pay",
+  "version": "0.1.0",
+  "description": "VietQR payment codes and SePay webhook verification for Vietnamese bank-transfer checkout. Zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "author": "trannhat900",
+  "keywords": [
+    "vietqr",
+    "napas",
+    "sepay",
+    "vietnam",
+    "payment",
+    "bank-transfer",
+    "webhook",
+    "emvco"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trannhat900/vn-bank-pay.git"
+  },
+  "homepage": "https://github.com/trannhat900/vn-bank-pay#readme",
+  "bugs": {
+    "url": "https://github.com/trannhat900/vn-bank-pay/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.9"
+  }
+}
