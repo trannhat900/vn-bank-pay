@@ -1,6 +1,9 @@
 # vn-bank-pay
 
 [![CI](https://github.com/trannhat900/vn-bank-pay/actions/workflows/ci.yml/badge.svg)](https://github.com/trannhat900/vn-bank-pay/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/vn-bank-pay)](https://www.npmjs.com/package/vn-bank-pay)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)
 
 Zero-dependency TypeScript helpers for **Vietnamese bank-transfer checkout**:
 
@@ -9,6 +12,15 @@ Zero-dependency TypeScript helpers for **Vietnamese bank-transfer checkout**:
 - Generate short order codes and **match incoming transfers to orders**, even when banks rewrite the memo.
 
 Works in Node.js 18+ (server side). Published as ES modules with TypeScript types.
+
+## What this library does, and what it never does
+
+- **Runs only on your own server.** It is a set of pure functions: it builds strings, checks signatures and compares text.
+- **Makes no network requests.** The source has no `fetch`, HTTP client or telemetry, and reads no environment variables. The only import is Node's built-in `node:crypto`. You can check this yourself in [`src/`](src) (about 300 lines).
+- **Never sees your money or keys.** Payments go straight from your customer's bank to your own bank account. Your SePay secret stays in your own environment; you pass it to `verifySepayHmac` and it never leaves your process.
+- **Needs no account, sign-up or API key from this project.** There is no hosted service behind it.
+- **Zero runtime dependencies**, so there is no hidden third-party code in your install.
+- **Tested in CI** on Node 22 and 24 (VietQR CRC, parsing, signature checks, memo matching). The CRC implementation is cross-checked against Python's `binascii.crc_hqx`.
 
 ## Install
 
@@ -79,6 +91,30 @@ npm install
 npm test          # builds, then runs the tests on the built files (Node 18+)
 npm run build
 ```
+
+## Examples
+
+```bash
+npm install
+npm run build
+node examples/basic.mjs
+```
+
+[`examples/basic.mjs`](examples/basic.mjs) builds a VietQR payload, parses it back, signs and verifies a sample SePay webhook, and matches it to an order, all offline. [`examples/nextjs-sepay-route.ts`](examples/nextjs-sepay-route.ts) shows a complete Next.js webhook route.
+
+## Security
+
+Please report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue for them.
+
+## Contributing
+
+Bug reports with real (anonymised) bank memo formats are especially welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Author
+
+Maintained by [@trannhat900](https://github.com/trannhat900), a developer in Ho Chi Minh City. Questions and bugs: [GitHub issues](https://github.com/trannhat900/vn-bank-pay/issues).
+
+This project is independent and is not affiliated with NAPAS, SePay or any bank. VietQR and SePay are names of their respective owners, used here only to describe compatibility.
 
 ## License
 
